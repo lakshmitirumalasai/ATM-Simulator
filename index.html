@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATM Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ================= NOTIFICATION CONTAINER ================= -->
+<div id="notificationContainer" class="notification-container" aria-live="polite"></div>
+
+<!-- ================= MODAL ================= -->
+<div id="modalOverlay" class="modal-overlay hidden">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <p id="modalTitle" class="modal-message">Are you sure?</p>
+    <div class="modal-actions">
+      <button id="modalCancelBtn" class="btn btn-ghost" type="button">Cancel</button>
+      <button id="modalConfirmBtn" class="btn btn-danger" type="button">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= LOGIN SCREEN ================= -->
+<main id="loginScreen" class="screen login-screen">
+  <div class="login-card">
+    <div class="atm-icon" aria-hidden="true">
+      <div class="atm-icon-screen">
+        <span class="atm-icon-line"></span>
+        <span class="atm-icon-line short"></span>
+      </div>
+      <div class="atm-icon-slot"></div>
+    </div>
+
+    <header class="login-header">
+      <p class="eyebrow-mark">Secure Terminal</p>
+      <h1>ATM Simulator</h1>
+      <p class="login-welcome">Insert your credentials to access your account.</p>
+    </header>
+
+    <form id="loginForm" class="login-form" novalidate>
+      <div class="field">
+        <label for="accountNumberInput">Account Number</label>
+        <input type="text" id="accountNumberInput" name="accountNumber" inputmode="numeric" autocomplete="off" placeholder="e.g. 1001" maxlength="4">
+      </div>
+
+      <div class="field">
+        <label for="pinInput">PIN</label>
+        <div class="pin-field-row">
+          <input type="password" id="pinInput" name="pin" inputmode="numeric" autocomplete="off" placeholder="4-digit PIN" maxlength="4">
+          <button type="button" id="togglePinBtn" class="pin-toggle-btn" aria-label="Show PIN">Show</button>
+        </div>
+      </div>
+
+      <p id="loginError" class="error-message hidden" role="alert"></p>
+
+      <div class="login-buttons">
+        <button type="button" id="clearLoginBtn" class="btn btn-ghost">Clear</button>
+        <button type="submit" id="loginBtn" class="btn btn-primary">Login</button>
+      </div>
+    </form>
+
+    <details class="keypad-details">
+      <summary>Use on-screen keypad</summary>
+      <div id="loginKeypad" class="keypad"></div>
+    </details>
+
+    <p class="demo-hint">Demo credentials — Account: 1001 &middot; PIN: 1234</p>
+  </div>
+</main>
+
+<!-- ================= DASHBOARD ================= -->
+<div id="dashboardScreen" class="screen dashboard-screen hidden">
+
+  <header class="topbar">
+    <div class="topbar-brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-text">ATM Simulator</span>
+    </div>
+    <div class="topbar-datetime">
+      <span id="topbarDate"></span>
+      <span id="topbarTime"></span>
+    </div>
+    <button id="logoutBtn" class="btn btn-ghost btn-small">Logout</button>
+  </header>
+
+  <main class="dashboard-main">
+
+    <!-- ---------- HOME / OVERVIEW SECTION ---------- -->
+    <section id="section-home" class="app-section active-section">
+
+      <div class="welcome-banner">
+        <div>
+          <p class="eyebrow-mark">Welcome back</p>
+          <h2 id="welcomeName">Demo User</h2>
+          <p class="masked-account">Account <span id="homeMaskedAccount">**** 1001</span> &middot; <span id="homeAccountType">Savings Account</span></p>
+        </div>
+        <div class="balance-pill">
+          <span class="balance-label">Available Balance</span>
+          <span id="homeBalance" class="balance-value">₹0.00</span>
+        </div>
+      </div>
+
+      <!-- Statistics -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Current Balance</span>
+          <span id="statBalance" class="stat-value">₹0.00</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total Deposits</span>
+          <span id="statDeposits" class="stat-value positive">₹0.00</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total Withdrawals</span>
+          <span id="statWithdrawals" class="stat-value negative">₹0.00</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total Transactions</span>
+          <span id="statTransactions" class="stat-value">0</span>
+        </div>
+      </div>
+
+      <!-- Action Cards -->
+      <nav class="action-grid" aria-label="ATM Services">
+        <button class="action-card" data-target="section-balance">
+          <span class="action-icon" aria-hidden="true">&#9679;</span>
+          <span class="action-title">Check Balance</span>
+          <span class="action-sub">View available funds</span>
+        </button>
+        <button class="action-card" data-target="section-deposit">
+          <span class="action-icon" aria-hidden="true">&#8595;</span>
+          <span class="action-title">Deposit Money</span>
+          <span class="action-sub">Add funds to account</span>
+        </button>
+        <button class="action-card" data-target="section-withdraw">
+          <span class="action-icon" aria-hidden="true">&#8593;</span>
+          <span class="action-title">Withdraw Money</span>
+          <span class="action-sub">Take out cash</span>
+        </button>
+        <button class="action-card" data-target="section-transfer">
+          <span class="action-icon" aria-hidden="true">&#8644;</span>
+          <span class="action-title">Transfer Money</span>
+          <span class="action-sub">Send to another account</span>
+        </button>
+        <button class="action-card" data-target="section-history">
+          <span class="action-icon" aria-hidden="true">&#8801;</span>
+          <span class="action-title">Transaction History</span>
+          <span class="action-sub">View past activity</span>
+        </button>
+        <button class="action-card" data-target="section-changepin">
+          <span class="action-icon" aria-hidden="true">&#9673;</span>
+          <span class="action-title">Change PIN</span>
+          <span class="action-sub">Update security PIN</span>
+        </button>
+        <button class="action-card" data-target="section-details">
+          <span class="action-icon" aria-hidden="true">&#9776;</span>
+          <span class="action-title">Account Details</span>
+          <span class="action-sub">View profile info</span>
+        </button>
+        <button class="action-card" id="logoutCard">
+          <span class="action-icon" aria-hidden="true">&#10162;</span>
+          <span class="action-title">Logout</span>
+          <span class="action-sub">End this session</span>
+        </button>
+      </nav>
+
+      <!-- Recent Transactions -->
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Recent Transactions</h3>
+          <button class="link-btn" data-target="section-history">View All Transactions</button>
+        </div>
+        <div id="recentTransactionsList" class="recent-list"></div>
+      </div>
+    </section>
+
+    <!-- ---------- CHECK BALANCE ---------- -->
+    <section id="section-balance" class="app-section">
+      <div class="section-header">
+        <button class="back-btn" data-target="section-home">&larr; Back</button>
+        <h2>Check Balance</h2>
+      </div>
+      <div class="info-panel">
+        <div class="info-row"><span>Account Holder</span><strong id="balHolder">-</strong></div>
+        <div class="info-row"><span>Account Number</span><strong id="balAccount">-</strong></div>
+        <div class="info-row"><span>Account Type</span><strong id="balType">-</strong></div>
+        <div class="info-row info-row-highlight"><span>Available Balance</span><strong id="balAmount">₹0.00</strong></div>
+      </div>
+    </section>
+
+    <!-- ---------- DEPOSIT ---------- -->
+    <section id="section-deposit" class="app-section">
+      <div class="section-header">
+        <button class="back-btn" data-target="section-home">&larr; Back</button>
+        <h2>Deposit Money</h2>
+      </div>
+      <form id="depositForm" class="transaction-form" novalidate>
+        <div class="field">
+          <label for="depositAmount">Amount (₹)</label>
+          <input type="text" id="depositAmount" inputmode="decimal" placeholder="Enter amount" autocomplete="off">
+        </div>
+        <div class="quick-amounts">
+          <button type="button" class="chip" data-amount="500">₹500</button>
+          <button type="button" class="chip" data-amount="1000">₹1,000</button>
+          <button type="button" class="chip" data-amount="2000">₹2,000</button>
+          <button type="button" class="chip" data-amount="5000">₹5,000</button>
+          <button type="button" class="chip" data-amount="10000">₹10,000</button>
+        </div>
+        <p id="depositError" class="error-message hidden" role="alert"></p>
+        <div class="form-buttons">
+          <button type="button" class="btn btn-ghost" data-target="section-home">Cancel</button>
+          <button type="submit" class="btn btn-primary">Deposit</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ---------- WITHDRAW ---------- -->
+    <section id="section-withdraw" class="app-section">
+      <div class="section-header">
+        <button class="back-btn" data-target="section-home">&larr; Back</button>
+        <h2>Withdraw Money</h2>
+      </div>
+      <form id="withdrawForm" class="transaction-form" novalidate>
+        <div class="field">
+          <label for="withdrawAmount">Amount (₹)</label>
+          <input type="text" id="withdrawAmount" inputmode="decimal" placeholder="Enter amount" autocomplete="off">
+        </div>
+        <div class="quick-amounts">
+          <button type="button" class="chip" data-amount="500">₹500</button>
+          <button type="button" class="chip" data-amount="1000">₹1,000</button>
+          <button type="button" class="chip" data-amount="2000">₹2,000</button>
+          <button type="button" class="chip" data-amount="5000">₹5,000</button>
+          <button type="button" class="chip" data-amount="10000">₹10,000</button>
+        </div>
+        <p id="withdrawError" class="error-message hidden" role="alert"></p>
+        <div class="form-buttons">
+          <button type="button" class="btn btn-ghost" data-target="section-home">Cancel</button>
+          <button type="submit" class="btn btn-primary">Withdraw</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ---------- TRANSFER ---------- -->
+    <section id="section-transfer" class="app-section">
+      <div class="section-header">
+        <button class="back-btn" data-target="section-home">&larr; Back</button>
+        <h2>Transfer Money</h2>
+      </div>
+      <form id="transferForm" class="transaction-form" novalidate>
+        <div class="field">
+          <label for="transferAccount">Receiver Account Number</label>
+          <input type="text" id="transferAccount" inputmode="numeric" placeholder="e.g. 2002" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="transferAmount">Transfer Amount (₹)</label>
+          <input type="text" id="transferAmount" inputmode="decimal" placeholder="Enter amount" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="transferDescription">Description</label>
+          <input type="text" id="transferDescription" placeholder="e.g. Rent payment" autocomplete="off" maxlength="60">
+        </div>
+        <p id="transferError" class="error-message hidden" role="alert"></p>
+        <div class="form-buttons">
+          <button type="button" class="btn btn-ghost" data-target="section-home">Cancel</button>
+          <button type="submit" class="btn btn-primary">Transfer Money</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ---------- TRANSACTION HISTORY ---------- -->
+    <section id="section-history" class="app-section">
+      <div class="section-header">
+        <button class="back-btn" data-target="section-home">&larr; Back</button>
+        <h2>Transaction History</h2>
+      </div>
+      <div class="table-wrapper">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Type</th>
+              <th>Amount</th>
+              <th>Description</th>
+              <th>Balance After</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody"></tbody>
+        </table>
+        <p id="historyEmptyMessage" class="empty-message hidden">No transactions yet. Your activity will appear here.</p>
+      </div>
+    </section>
+
+    <!-- ---------- CHANGE PIN ---------- -->
+    <section id="section-changepin" class="app-section">
+      <div class="section-header">
+        <button class="back-btn" data-target="section-home">&larr; Back</button>
+        <h2>Change PIN</h2>
+      </div>
+      <form id="changePinForm" class="transaction-form" novalidate>
+        <div class="field">
+          <label for="currentPinInput">Current PIN</label>
+          <input type="password" id="currentPinInput" inputmode="numeric" maxlength="4" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="newPinInput">New PIN</label>
+          <input type="password" id="newPinInput" inputmode="numeric" maxlength="4" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="confirmPinInput">Confirm New PIN</label>
+          <input type="password" id="confirmPinInput" inputmode="numeric" maxlength="4" autocomplete="off">
+        </div>
+        <p id="changePinError" class="error-message hidden" role="alert"></p>
+        <div class="form-buttons">
+          <button type="button" class="btn btn-ghost" data-target="section-home">Cancel</button>
+          <button type="submit" class="btn btn-primary">Change PIN</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ---------- ACCOUNT DETAILS ---------- -->
+    <section id="section-details" class="app-section">
+      <div class="section-header">
+        <button class="back-btn" data-target="section-home">&larr; Back</button>
+        <h2>Account Details</h2>
+      </div>
+      <div class="info-panel">
+        <div class="info-row"><span>Account Holder</span><strong id="detHolder">-</strong></div>
+        <div class="info-row"><span>Account Number</span><strong id="detAccount">-</strong></div>
+        <div class="info-row"><span>Account Type</span><strong id="detType">-</strong></div>
+        <div class="info-row"><span>Current Balance</span><strong id="detBalance">₹0.00</strong></div>
+        <div class="info-row"><span>Account Status</span><strong id="detStatus" class="status-badge">Active</strong></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="app-footer">
+    <p>ATM Simulator &mdash; College Project Frontend Demo. Not connected to real banking systems.</p>
+  </footer>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
